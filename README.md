@@ -12,7 +12,8 @@ Turn a sprite sheet into a playable animation. Fix a wobbling walk cycle, swap a
 
 1. Open the editor. Ember, an eight-frame fox animation, is already loaded.
 2. Pick the orange swatch and press **Swap**. Watch all eight frames change at once.
-3. Choose **Ping-pong**, set **Pixel scale** to 4× and click **Export ZIP**. Compare the GIF with the transparent APNG, or drag the exported sheet back into the editor.
+3. Press **Playtest**. Run and jump to collect five stars, then **Save game** to share your version as a single HTML file.
+4. Choose **Ping-pong**, set **Pixel scale** to 4× and click **Export ZIP**. Compare the GIF with the transparent APNG, or drag the exported sheet back into the editor.
 
 The editor runs in one HTML file with no account, API key, installation or image upload. Download it once to work offline. It edits existing art. The optional [generation tools](./README.upstream.md) have their own dependencies.
 
@@ -41,6 +42,28 @@ python tools/studio.py frames/ --playback ping-pong -o review.studio.json
 ```
 
 The generated HTML works without a server. Send it to a teammate who can change the colors, timing and layout locally. [Engine setup, limits and testing](./studio/README.md)
+
+## Play your sprite
+
+[![Star Trail with Ember jumping between platforms in the playtest window](./studio/playtest.png)](https://sujan1-3.github.io/sprite-forge-studio/star-trail.html)
+
+[Play Star Trail](https://sujan1-3.github.io/sprite-forge-studio/star-trail.html) · [Download the standalone game](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/star-trail.html)
+
+Move with **A/D** or **←/→**, jump with **Space**, restart with **R**. Touch controls work too. Use the output clip names `idle`, `run` and `jump` to see different poses during gameplay.
+
+## Install the sprite-review skill
+
+From the repo root, install only [sprite-review](./skills/sprite-review/SKILL.md) for your preferred agent. The installer backs up an existing copy before replacement.
+
+```sh
+python -m pip install "Pillow>=10.1"
+python tools/install_skills.py --apply --host codex --skills sprite-review
+# For Claude Code, use --host claude instead.
+```
+
+Or extract the [standalone skill ZIP](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/sprite-review.zip) into your agent's skills directory.
+
+> Use sprite-review to turn my 8-column, 3-row hero.png into an offline review at 12 fps. Name the rows idle, run and jump.
 
 ## Where this fork starts
 

@@ -37,4 +37,8 @@ with sync_playwright() as pw:
     with page.expect_download() as dl:
         page.locator("#pack").click()
     dl.value.save_as(OUTPUT / "ember-game-pack.zip")
+    page.locator("#tryGame").click()
+    with page.expect_download() as dl:
+        page.locator("#saveGame").click()
+    dl.value.save_as(OUTPUT / "star-trail.html")
     browser.close()

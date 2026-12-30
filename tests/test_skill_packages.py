@@ -9,7 +9,7 @@ import yaml
 
 ROOT = Path(__file__).parents[1]
 SKILLS = ROOT / "skills"
-SKILL_NAMES = ["codeart2d", "generate2dmap", "generate2dmedia", "generate2dsprite", "video2dsprite"]
+SKILL_NAMES = ["codeart2d", "generate2dmap", "generate2dmedia", "generate2dsprite", "sprite-review", "video2dsprite"]
 EXPLICIT_ONLY = {"generate2dmedia", "codeart2d"}
 # Agent Skills spec keys plus the Claude Code extensions we accept.
 FRONTMATTER_ALLOWED = {
@@ -39,6 +39,11 @@ def _frontmatter(skill: str) -> tuple[dict, str]:
 def test_expected_skill_set():
     found = sorted(p.name for p in SKILLS.iterdir() if p.is_dir() and not p.name.startswith((".", "_")))
     assert found == SKILL_NAMES
+
+
+def test_sprite_review_bundles_current_editor():
+    bundled = SKILLS / "sprite-review" / "assets" / "index.html"
+    assert bundled.read_text(encoding="utf-8") == (ROOT / "studio/index.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("skill", SKILL_NAMES)

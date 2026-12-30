@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sprite Review"
+  short_description: "Build offline sprite reviews and playable previews"
+  default_prompt: "Use $sprite-review to turn my PNG frames into an editable offline animation preview."

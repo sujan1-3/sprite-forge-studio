@@ -12,6 +12,14 @@
 6. Set output columns independently of the original grid. Enable **Export each row as a clip** and enter names such as `idle, run, jump`. Each name starts with a letter and can contain letters, digits, underscores and hyphens (40 characters maximum). Unnamed rows receive numbered names. The full timeline stays available as `default`. Each clip follows the chosen playback mode independently.
 7. Choose **Project JSON → Save file** before closing or opening other work. The file includes pixels, timing, playback mode, mirror and layout, including clip names. Undo history, the unsliced original, preview options and output scale stay in this tab. Loading another project replaces the current edit.
 
+## Playtest and export a tiny game
+
+**Playtest** puts your current sprite in Star Trail. Collect five stars on the ledges with A/D or the arrow keys and Space. Touch buttons support movement and jumping together. Restart with R. The timer starts on the first move and stops at the last star.
+
+Name rows `idle`, `run` (or `walk`) and `jump` for state-specific motion. Any missing state uses the full timeline. A single sequence works as well. Characters are fitted into 32 game pixels and face right by default. Mirror a left-facing source before testing. The game uses a fixed collision area, so trim large transparent borders first.
+
+**Save game** downloads a separate offline HTML file with the game and current frames embedded. Share that file to let someone play without the editing controls.
+
 ## What the ZIP contains
 
 | File | Use |
@@ -46,7 +54,7 @@ class Demo extends Phaser.Scene {
 With Python 3.10+ and Pillow, run from the repository root. The tool creates a new file and refuses to overwrite an existing one.
 
 ```sh
-python tools/studio.py out/walk.png --grid 6 2 --columns 6 --fps 12 --title Walker -o review.html
+python tools/studio.py out/walk.png --grid 6 2 --columns 6 --clips idle,walk --fps 12 --title Walker -o review.html
 python tools/studio.py out/frames --playback reverse -o walk.studio.json
 python tools/studio.py --help
 ```
@@ -63,11 +71,14 @@ No build step is needed. Keep the HTML self-contained. From the repository root 
 python -m pip install "Pillow>=10.1" playwright
 python -m playwright install chromium firefox webkit
 python studio/test_editor.py --all
+python studio/test_playtest.py --all
 python studio/showcase.py
 python tools/check_links.py
 ```
 
-The browser tests exercise desktop and phone widths, project round-tripping, palette and frame edits, GIF and APNG decoding, atlas coordinates, named rows, embedded titles and zero external HTTP requests. The showcase script regenerates the README media and the sample exports under `.tmp/release`.
+The browser tests exercise desktop and phone widths, project round-tripping, palette and frame edits, GIF and APNG decoding, atlas coordinates, named rows, embedded titles and zero external HTTP requests. The playtest checks each landing and restart. The showcase script regenerates the README tour and sample exports under `.tmp/release`. Use `python studio/test_playtest.py --capture` for the playtest screenshot.
+
+After editing `studio/index.html`, copy it to `skills/sprite-review/assets/index.html` so installed skills stay self-contained. The packaging tests compare these files.
 
 To test in the engines, install Godot 4.4.1 and run the following with the path to your Godot executable. The tests create a disposable project under `.tmp/studio-qa/game`.
 

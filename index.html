@@ -267,6 +267,23 @@
         font-size: 17px;
       }
     }
+    #playtest {
+      background: #101116;
+      color: #fff;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      width: min(94vw, 930px);
+      padding: 12px;
+    }
+    #playtest::backdrop {
+      background: #060611de;
+    }
+    #game {
+      width: 100%;
+      height: min(74vh, 685px);
+      border: 0;
+      display: block;
+    }
   </style>
   <header>
     <svg class="logo" viewBox="0 0 8 8" fill="#ff9967">
@@ -274,16 +291,35 @@
       <path fill="#191a22" d="M1 2h2v1H1zm4 0h2v1H5z" /></svg
     ><strong>Sprite Forge <span>Studio</span></strong
     ><small> / OFFLINE</small>
-    <button class="push" id="sample">Load demo</button
-    ><button id="open">↑ Import</button
+    <a
+      class="push"
+      href="https://github.com/sujan1-3/sprite-forge-studio"
+      target="_blank"
+      rel="noopener"
+      >GitHub ↗</a
+    >
+    <button id="sample">Load demo</button><button id="open">↑ Import</button
     ><input
       hidden
       type="file"
       multiple
       accept="image/png,image/webp,image/jpeg,.json"
       id="files"
-    /><button class="primary" id="pack">↓ Export ZIP</button>
+    /><button id="tryGame">▶ Playtest</button
+    ><button class="primary" id="pack">↓ Export ZIP</button>
   </header>
+  <dialog id="playtest" aria-label="Playable sprite test">
+    <div class="row">
+      <b>Playtest</b
+      ><button id="saveGame" class="push primary">↓ Save game</button
+      ><button id="closeGame">Close</button>
+    </div>
+    <iframe
+      id="game"
+      title="Star Trail platform game"
+      sandbox="allow-scripts"
+    ></iframe>
+  </dialog>
   <main>
     <div style="min-width: 0">
       <section>
@@ -1350,8 +1386,23 @@
         w * cols <= 8192 && h * rows <= 8192 && w * h * cols * rows <= 16777216,
         "Sheet too large. Reduce scale or change the output columns.",
       );
+      const clips = mode === 4 ? clipOrders(order, cols, rows) : null;
+      return exportSheet(
+        cells,
+        w,
+        h,
+        cols,
+        rows,
+        fps,
+        order,
+        clips,
+        mode,
+        base,
+      );
+    }
+    function clipOrders(order, cols, rows) {
       const clips = { default: order };
-      if (mode === 4 && $("clips").checked) {
+      if ($("clips").checked) {
         const labels = $("names")
           .value.split(",")
           .map((s) => s.trim());
@@ -1371,6 +1422,20 @@
           );
         }
       }
+      return clips;
+    }
+    async function exportSheet(
+      cells,
+      w,
+      h,
+      cols,
+      rows,
+      fps,
+      order,
+      clips,
+      mode,
+      base,
+    ) {
       let sheet = canvas(w * cols, h * rows),
         atlas = {},
         regions = [];
@@ -1586,6 +1651,248 @@ export function create(scene, x, y, key = "sprite", clip = "default") {
           $("save").disabled = $("pack").disabled = false;
         }
       });
+    // Serialized into the playtest download. Keep this function self-contained.
+    async function starTrail(config) {
+      const $ = (id) => document.getElementById(id),
+        c = $("world"),
+        g = c.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      const images = await Promise.all(
+        [...config.frames, config.sky].map(async (url) => {
+          let img = new Image();
+          img.src = url;
+          await img.decode();
+          return img;
+        }),
+      );
+      const sky = images.pop(),
+        keys = new Set(),
+        ledges = [
+          [0, 161, 320],
+          [58, 127, 57],
+          [140, 96, 47],
+          [215, 125, 55],
+          [269, 82, 51],
+        ];
+      const stars = [
+        [42, 145],
+        [86, 111],
+        [162, 80],
+        [241, 109],
+        [294, 66],
+      ];
+      let x,
+        y,
+        vx,
+        vy,
+        ground,
+        face,
+        taken,
+        clock,
+        pose,
+        elapsed,
+        grace,
+        jumpBuffer,
+        last = 0;
+      function restart() {
+        x = 16;
+        y = 161;
+        vx = vy = 0;
+        ground = true;
+        face = 1;
+        taken = new Set();
+        clock = elapsed = jumpBuffer = grace = 0;
+        pose = "idle";
+        $("score").textContent = "0 / 5";
+        $("finish").hidden = true;
+      }
+      restart();
+      $("restart").onclick = restart;
+      function press(key) {
+        if (key === "KeyR") {
+          restart();
+          return;
+        }
+        if (["Space", "ArrowUp", "KeyW"].includes(key)) jumpBuffer = 0.14;
+        keys.add(key);
+      }
+      window.onkeydown = (e) => {
+        if (
+          [
+            "ArrowUp",
+            "ArrowLeft",
+            "ArrowRight",
+            "Space",
+            "KeyA",
+            "KeyD",
+            "KeyW",
+            "KeyR",
+          ].includes(e.code)
+        ) {
+          e.preventDefault();
+          if (!e.repeat) press(e.code);
+        }
+      };
+      window.onkeyup = (e) => keys.delete(e.code);
+      window.onblur = () => keys.clear();
+      for (const btn of document.querySelectorAll("[data-key]")) {
+        btn.onpointerdown = (e) => {
+          e.preventDefault();
+          btn.setPointerCapture(e.pointerId);
+          press(btn.dataset.key);
+        };
+        btn.onlostpointercapture = btn.onpointercancel = () =>
+          keys.delete(btn.dataset.key);
+      }
+      function update(dt) {
+        let dir =
+          Number(keys.has("ArrowRight") || keys.has("KeyD")) -
+          Number(keys.has("ArrowLeft") || keys.has("KeyA"));
+        if (dir) face = dir;
+        if (taken.size < 5 && (dir || jumpBuffer || elapsed)) elapsed += dt;
+        vx += Math.max(-dt * 850, Math.min(dt * 850, dir * 123 - vx));
+        x = Math.max(7, Math.min(313, x + vx * dt));
+        if (ground) grace = 0.09;
+        else grace -= dt;
+        if (jumpBuffer > 0 && grace > 0) {
+          vy = -258;
+          grace = jumpBuffer = 0;
+          ground = false;
+        }
+        jumpBuffer -= dt;
+        let prev = y;
+        vy += 545 * dt;
+        y += vy * dt;
+        ground = false;
+        for (let [a, b, w] of ledges) {
+          if (vy >= 0 && prev <= b && y >= b && x >= a - 3 && x <= a + w + 3) {
+            y = b;
+            vy = 0;
+            ground = true;
+          }
+        }
+        for (let i = 0; i < stars.length; i++) {
+          if (
+            !taken.has(i) &&
+            Math.hypot(stars[i][0] - x, stars[i][1] - y + 13) < 16
+          ) {
+            taken.add(i);
+            $("score").textContent = taken.size + " / 5";
+            if (taken.size === 5) {
+              $("finish").hidden = false;
+              $("finish").textContent =
+                "All five! " + elapsed.toFixed(2) + " s";
+            }
+          }
+        }
+        let next = ground ? (Math.abs(vx) > 5 ? "run" : "idle") : "jump";
+        if (pose !== next) {
+          pose = next;
+          clock = 0;
+        }
+        clock += dt;
+      }
+      function paint(now) {
+        let dt = Math.min(0.08, (now - last) / 1000);
+        last = now;
+        while (dt > 0) {
+          let step = Math.min(dt, 1 / 120);
+          update(step);
+          dt -= step;
+        }
+        g.drawImage(sky, 0, 0, 320, 180);
+        function box(x, y, w, h, color) {
+          g.fillStyle = color;
+          g.fillRect(x, y, w, h);
+        }
+        for (let [a, b, w] of ledges) {
+          box(a, b, w, b === 161 ? 19 : 8, "#16162e");
+          box(a, b, w, 2, "#82efc4");
+          box(a, b + 2, w, 2, "#3e8c8a");
+          for (let j = 4; j < w - 7; j += 9) box(a + j, b + 4, 3, 2, "#3e4064");
+        }
+        stars.forEach(([a, b], i) => {
+          if (taken.has(i)) return;
+          b += Math.round(2 * Math.sin(now / 250 + i));
+          for (let j = -6; j < 7; j++) {
+            let r = Math.floor(6 / (1 + Math.abs(j)));
+            box(a - r, b + j, 2 * r + 1, 1, "#ffcc5e");
+          }
+          box(a - 1, b - 2, 3, 5, "#fffbc4");
+        });
+        const clip =
+          config.clips[pose] ||
+          (pose === "run" && config.clips.walk) ||
+          config.clips.default;
+        let frame = clip[Math.floor(clock * config.fps) % clip.length],
+          img = images[frame],
+          z = 32 / Math.max(img.width, img.height);
+        let w = Math.max(1, Math.round(img.width * z)),
+          h = Math.max(1, Math.round(img.height * z));
+        g.save();
+        g.translate(Math.round(x), Math.round(y));
+        g.scale(face * (config.flip ? -1 : 1), 1);
+        g.drawImage(
+          img,
+          -Math.floor(w / 2),
+          -Math.round((config.bottom * h) / img.height),
+          w,
+          h,
+        );
+        g.restore();
+        c.dataset.pose = pose;
+        c.dataset.x = Math.round(x);
+        c.dataset.y = Math.round(y);
+        requestAnimationFrame(paint);
+      }
+      requestAnimationFrame(paint);
+    }
+    function buildGame() {
+      const cols = Math.min(columns, frames.length);
+      const config = {
+        sky: $("sky").toDataURL(),
+        frames: frames.map((c) => c.toDataURL()),
+        fps: num("speed"),
+        flip: $("flip").checked,
+        bottom: Math.max(1, ...frames.map((c) => bounds(c)?.b || 0)),
+        clips: clipOrders(sequence(), cols, Math.ceil(frames.length / cols)),
+      };
+      return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Star Trail · Sprite Forge Studio</title>
+        <style>*{box-sizing:border-box}body{background:#101116;color:#faf4ec;font:15px system-ui;margin:auto;max-width:min(98vw,130vh,960px);padding:8px}
+        nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{color:#ff9967}#score{color:#82efc4}button{font:inherit;cursor:pointer;touch-action:none;user-select:none;color:white;border:1px solid #42455a;border-radius:8px;background:#272837;padding:8px 12px}
+        button:active{background:#534073}canvas{display:block;width:100%;image-rendering:pixelated;border-radius:10px;margin:10px auto}small{color:#b4b3c8}button[data-key]{min-width:60px;padding:12px}#restart,#jump{margin-left:auto}#finish{color:#ffd675}</style>
+        <nav><strong>✦ Star Trail</strong><span id="score"></span><span id="finish" role="status" hidden></span><button id="restart">Restart</button></nav>
+        <canvas id="world" width="320" height="180" aria-label="Collect five stars by moving and jumping"></canvas>
+        <nav><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button><button id="jump" data-key="Space">Jump ↑</button></nav>
+        <p><small>Collect all five stars · ← → or A/D to move · Space to jump · R to restart</small></p>
+        <script>(${starTrail.toString()})(${JSON.stringify(config)})<\/script></html>`;
+    }
+    let portableGame = "",
+      resume = false;
+    click("tryGame", () => {
+      portableGame = buildGame();
+      resume = playing;
+      playing = false;
+      draw();
+      $("playtest").showModal();
+      $("game").onload = () => {
+        if ($("playtest").open) $("game").focus();
+      };
+      $("game").srcdoc = portableGame;
+      $("game").focus();
+    });
+    click("saveGame", () =>
+      download(
+        new Blob([portableGame], { type: "text/html" }),
+        "star-trail.html",
+      ),
+    );
+    click("closeGame", () => $("playtest").close());
+    $("playtest").onclose = () => {
+      $("game").removeAttribute("srcdoc");
+      playing = resume;
+      draw();
+    };
     function tick(now) {
       let delay = 1000 / num("speed");
       if (playing && now - last >= delay) {

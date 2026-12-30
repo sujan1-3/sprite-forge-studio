@@ -2,15 +2,15 @@
 
 Turn a sprite sheet into a playable animation. Fix a wobbling walk cycle, swap an entire palette, then take the same frames into **Godot 4** or **Phaser 3**.
 
-**[Open the editor](https://sujan1-3.github.io/sprite-forge-studio/)** · [Download offline HTML](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/sprite-forge-studio.html) · [Sample game pack](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/ember-game-pack.zip) · [Agent skills](./README.upstream.md#quickstart)
+**[Download the editor](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/sprite-forge-studio.html)** · [Sample game pack](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/ember-game-pack.zip) · [All downloads](https://github.com/sujan1-3/sprite-forge-studio/releases/latest) · [Agent skills](./README.upstream.md#quickstart)
 
-[![Ember floating in the editor, changing color, then mirrored with onion skin enabled](./studio/tour.gif)](https://sujan1-3.github.io/sprite-forge-studio/)
+[![Ember floating in the editor, changing color, then mirrored with onion skin enabled](./studio/tour.gif)](https://github.com/sujan1-3/sprite-forge-studio/releases/latest)
 
 [Still screenshot](./studio/preview.png) · [Editor guide](./studio/README.md) · [Report a bug](https://github.com/sujan1-3/sprite-forge-studio/issues/new)
 
 ## Try it in a minute
 
-1. Open the editor. Ember, an eight-frame fox animation, is already loaded.
+1. Download `sprite-forge-studio.html` and open it in your browser. Ember, an eight-frame fox animation, is already loaded.
 2. Pick the orange swatch and press **Swap**. Watch all eight frames change at once.
 3. Press **Playtest**. Run and jump to collect five stars, then **Save game** to share your version as a single HTML file.
 4. Choose **Ping-pong**, set **Pixel scale** to 4× and click **Export ZIP**. Compare the GIF with the transparent APNG, or drag the exported sheet back into the editor.
@@ -45,9 +45,9 @@ The generated HTML works without a server. Send it to a teammate who can change 
 
 ## Play your sprite
 
-[![Star Trail with Ember jumping between platforms in the playtest window](./studio/playtest.png)](https://sujan1-3.github.io/sprite-forge-studio/star-trail.html)
+[![Star Trail with Ember jumping between platforms in the playtest window](./studio/playtest.png)](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/star-trail.html)
 
-[Play Star Trail](https://sujan1-3.github.io/sprite-forge-studio/star-trail.html) · [Download the standalone game](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/star-trail.html)
+[Download Star Trail](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/star-trail.html) and open the HTML in your browser.
 
 Move with **A/D** or **←/→**, jump with **Space**, restart with **R**. Touch controls work too. Use the output clip names `idle`, `run` and `jump` to see different poses during gameplay.
 

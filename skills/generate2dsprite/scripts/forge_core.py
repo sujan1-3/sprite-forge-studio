@@ -1014,20 +1014,29 @@ def connected_components(alpha_or_rgba: Any, *, threshold: int = 0, min_area: in
         return []
     height, width = mask.shape
     areas = np.bincount(labels.ravel(), minlength=count + 1)
-    ys, xs = np.nonzero(labels)
-    ids = labels[ys, xs]
-    x0 = np.full(count + 1, width, np.int64)
-    y0 = np.full(count + 1, height, np.int64)
-    x1 = np.zeros(count + 1, np.int64)
-    y1 = np.zeros(count + 1, np.int64)
-    np.minimum.at(x0, ids, xs)
-    np.minimum.at(y0, ids, ys)
-    np.maximum.at(x1, ids, xs + 1)
-    np.maximum.at(y1, ids, ys + 1)
+    # Avoid several dense foreground coordinate arrays on large sheets.
+    # For very fragmented masks keep the NumPy path to bound Python objects.
+    ndimage = _scipy_ndimage()
+    boxes = ndimage.find_objects(labels, max_label=count) if ndimage is not None and count <= 65536 else None
+    if boxes is None:
+        ys, xs = np.nonzero(labels)
+        ids = labels[ys, xs]
+        x0 = np.full(count + 1, width, np.int64)
+        y0 = np.full(count + 1, height, np.int64)
+        x1 = np.zeros(count + 1, np.int64)
+        y1 = np.zeros(count + 1, np.int64)
+        np.minimum.at(x0, ids, xs)
+        np.minimum.at(y0, ids, ys)
+        np.maximum.at(x1, ids, xs + 1)
+        np.maximum.at(y1, ids, ys + 1)
     kept = np.flatnonzero(areas[1:] >= min_area) + 1
     components = []
     for label in kept[np.argsort(-areas[kept], kind="stable")].tolist():
-        box = (int(x0[label]), int(y0[label]), int(x1[label]), int(y1[label]))
+        if boxes is None:
+            box = (int(x0[label]), int(y0[label]), int(x1[label]), int(y1[label]))
+        else:
+            row, col = boxes[label - 1]
+            box = (col.start, row.start, col.stop, row.stop)
         item: dict[str, Any] = {
             "label": label,
             "area": int(areas[label]),

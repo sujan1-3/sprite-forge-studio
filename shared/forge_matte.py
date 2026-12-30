@@ -1095,8 +1095,23 @@ def soft_matte_regions(rgb: Any, params: KeyParams = KeyParams(), key: Any = Non
                                                           [box for _label, _tiles, box in groups]):
         return soft_matte(pixels, p, K)  # interior despill replaces the band's limit by a constant: always exact
     out = np.zeros((height, width, 4), np.uint8)
+    # Held poses and repeated tiles often share their entire padded crop.
+    # Compare all channels and the full margin, including neighboring content.
+    # Keys and outputs together cost at most 8 MiB for this one sheet.
+    cache: dict[tuple[tuple[int, ...], bytes], np.ndarray] = {}
+    remaining = 8 * 1024 * 1024
     for label, (tx0, ty0, tx1, ty1), (x0, y0, x1, y1) in groups:
-        keyed = soft_matte(pixels[y0:y1, x0:x1], p, K)
+        crop = pixels[y0:y1, x0:x1]
+        cost = crop.nbytes + crop.shape[0] * crop.shape[1] * 4
+        if len(groups) > 1 and cost <= remaining:
+            signature = (crop.shape, crop.tobytes())
+            keyed = cache.get(signature)
+            if keyed is None:
+                keyed = soft_matte(crop, p, K)
+                cache[signature] = keyed
+                remaining -= cost
+        else:
+            keyed = soft_matte(crop, p, K)
         own = np.repeat(np.repeat(labels[ty0:ty1, tx0:tx1] == label, tile, axis=0), tile, axis=1)
         top, left = ty0 * tile, tx0 * tile
         own = own[:height - top, :width - left]

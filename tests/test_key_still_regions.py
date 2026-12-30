@@ -196,13 +196,21 @@ def test_key_still_on_noisy_backdrops(matte_calls, amplitude, regions):
         assert calls == [sheet.shape[:2]]
 
 
-def test_key_still_on_the_2048_synthetic_sheet(matte_calls):
-    """B01's 2048 px perf sheet: 16 crops, about 56% of the area, the same bytes."""
+@pytest.mark.parametrize("distinct", [False, True])
+def test_key_still_on_the_2048_synthetic_sheet(matte_calls, distinct):
+    """Repeated poses share three computations. One changed alpha pixel makes each crop unique."""
     calls, original = matte_calls
     sheet = _synthetic_2048()
+    if distinct:
+        for i in range(16):
+            row, col = divmod(i, 4)
+            sheet[row * 512 + 256, col * 512 + 256, 3] = 190 + i
     _key_still_against_whole(sheet, original)
     area = sum(h * w for h, w in calls) / (2048 * 2048)
-    assert len(calls) == 16 and 0.5 < area < 0.6, area
+    if distinct:
+        assert len(calls) == 16 and 0.5 < area < 0.6, area
+    else:
+        assert len(calls) == 3 and 0.09 < area < 0.12, area
 
 
 def test_large_pink_subjects_take_the_whole_image_call(matte_calls):

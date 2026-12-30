@@ -53,7 +53,7 @@ def slash_runtime(tmp_path_factory) -> Path:
 
 
 def test_node_test_suite_passes():
-    result = node("--test", JS_SUITE, timeout=600)
+    result = node("--test", "--test-reporter=tap", JS_SUITE, timeout=600)
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
     assert "# fail 0" in result.stdout
 

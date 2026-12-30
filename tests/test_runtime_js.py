@@ -71,7 +71,7 @@ def test_runtime_sources_pass_node_check(node, tmp_path):
 @pytest.mark.node
 def test_node_unit_tests_pass(node):
     """impact lands on each hit, phase is frozen while blocked, frameAt sums exactly, seam UV and alpha snap, ..."""
-    result = run_node(node, "--test", str(JS_TESTS), timeout=300)
+    result = run_node(node, "--test", "--test-reporter=tap", str(JS_TESTS), timeout=300)
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
     assert re.search(r"# fail 0", result.stdout), result.stdout[-2000:]
 

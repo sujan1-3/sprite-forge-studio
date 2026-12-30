@@ -311,7 +311,7 @@ def _verdicts(reference: Reference, bundle: dict) -> tuple[dict, np.ndarray]:
 class NodeSuiteTests(unittest.TestCase):
     def test_node_test_suite_passes(self):
         node = require_node()
-        completed = subprocess.run([node, "--test", str(NODE_SUITE)], capture_output=True, encoding="utf-8",
+        completed = subprocess.run([node, "--test", "--test-reporter=tap", str(NODE_SUITE)], capture_output=True, encoding="utf-8",
                                    errors="replace", timeout=300, check=False, cwd=REPO_ROOT)
         self.assertEqual(completed.returncode, 0, completed.stdout[-4000:] + completed.stderr[-2000:])
         self.assertIn("# fail 0", completed.stdout)

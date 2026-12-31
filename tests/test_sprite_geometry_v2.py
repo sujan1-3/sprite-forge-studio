@@ -577,9 +577,21 @@ class SoftRegionTests(unittest.TestCase):
             areas.append(pixels.shape[0] * pixels.shape[1])
             return original(pixels, *args, **kwargs)
 
+        # The fixture repeats three poses. Verify both reuse and complete output.
         with mock.patch.object(fm, "soft_matte", side_effect=record):
-            fm.soft_matte_regions(sheet, fm.STILL_KEY_PARAMS, key)
+            repeated = fm.soft_matte_regions(sheet, fm.STILL_KEY_PARAMS, key)
+        self.assertEqual(len(areas), 3)
+        np.testing.assert_array_equal(repeated, original(sheet, fm.STILL_KEY_PARAMS, key))
+
+        # Keep the original nine-region check with genuinely distinct pixels.
+        for i in range(9):
+            row, col = divmod(i, 3)
+            sheet[256 * row + 128, 256 * col + 128, 0] = 50 + i
+        areas.clear()
+        with mock.patch.object(fm, "soft_matte", side_effect=record):
+            unique = fm.soft_matte_regions(sheet, fm.STILL_KEY_PARAMS, key)
         self.assertEqual(len(areas), 9)
+        np.testing.assert_array_equal(unique, original(sheet, fm.STILL_KEY_PARAMS, key))
         self.assertLess(sum(areas), 0.6 * sheet.shape[0] * sheet.shape[1])
 
         specks = np.zeros((512, 512, 4), np.uint8)

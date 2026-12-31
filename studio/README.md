@@ -1,6 +1,6 @@
 # Studio handbook
 
-[Download Studio](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/sprite-forge-studio.html) · [Project overview](../README.md)
+[Launch Studio](https://sujan1-3.github.io/sprite-forge-studio/) · [Download Studio](https://github.com/sujan1-3/sprite-forge-studio/releases/latest/download/sprite-forge-studio.html) · [Project overview](../README.md)
 
 ## From a sheet to a game
 
